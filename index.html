@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סוכן משימות חכם</title>
+    <!-- ייבוא גופן מודרני וקריא בעברית מ-Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4F46E5; /* צבע כחול-סגול מודרני */
+            --primary-hover: #4338CA;
+            --bg-color: #F3F4F6;
+            --card-bg: #FFFFFF;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --border-color: #E5E7EB;
+        }
+
+        body {
+            font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            text-align: center;
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: 500;
+            font-family: inherit;
+            color: white;
+            background-color: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button:disabled {
+            background-color: #A5B4FC;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .response {
+            margin-top: 25px;
+            padding: 15px;
+            background-color: #F8FAFC;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            text-align: right;
+            font-size: 1rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            display: none; /* מוסתר כברירת מחדל עד שיש תשובה */
+
+            /* קריטי: מאפשר להציג ירידות שורה \n שמגיעות מהשרת */
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ הסוכן האישי שלך</h1>
+        <div class="input-group">
+            <input type="text" id="message" placeholder="לדוגמה: הוסף משימה לקנות חלב..." onkeypress="handleKeyPress(event)">
+            <button id="send-btn" onclick="sendMessage()">שלח הודעה</button>
+        </div>
+        <div class="response" id="response"></div>
+    </div>
+
+    <script>
+        // פונקציה המאפשרת שליחה בלחיצה על אנטר
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        async function sendMessage() {
+            const inputField = document.getElementById('message');
+            const message = inputField.value.trim();
+            const responseDiv = document.getElementById('response');
+            const button = document.getElementById('send-btn');
+
+            if (!message) return; // מונע שליחת הודעה ריקה
+
+            // שינוי מצב הממשק לטעינה
+            inputField.disabled = true;
+            button.disabled = true;
+            button.innerText = "שולח בקשה...";
+            responseDiv.style.display = 'block';
+            responseDiv.innerText = "ממתין לתשובה...";
+            responseDiv.style.color = 'var(--text-muted)';
+
+            try {
+                const response = await fetch('/agent', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message: message }),
+                });
+
+                if (!response.ok) {
+                    throw new Error('שגיאת שרת');
+                }
+
+                const data = await response.json();
+
+                // הצגת התשובה
+                responseDiv.style.color = 'var(--text-main)';
+                responseDiv.innerText = data.response;
+
+                // ניקוי תיבת הטקסט לאחר שליחה מוצלחת
+                inputField.value = '';
+
+            } catch (error) {
+                // טיפול בשגיאות (למשל אם השרת למטה)
+                responseDiv.style.color = '#EF4444'; // צבע אדום לשגיאה
+                responseDiv.innerText = "אופס! אירעה שגיאה בתקשורת עם השרת.";
+                console.error('Error:', error);
+            } finally {
+                // החזרת הממשק למצב רגיל
+                inputField.disabled = false;
+                button.disabled = false;
+                button.innerText = "שלח הודעה";
+                inputField.focus(); // החזרת הסמן לתיבת הטקסט
+            }
+        }
+    </script>
+</body>
+</html>

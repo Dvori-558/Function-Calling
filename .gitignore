@@ -1,0 +1,14 @@
+# Virtual Environment
+venv/
+env/
+
+# PyCharm/IDE files
+.idea/
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Environment Variables / Secrets (אם תוסיף בעתיד)
+.env
+config.py
